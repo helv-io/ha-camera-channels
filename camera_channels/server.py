@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Camera M3U Home Assistant App — dynamic M3U generator, MJPEG relay, and Ingress UI."""
+"""Camera Channels Home Assistant App — dynamic M3U generator, MJPEG relay, and Ingress UI."""
 
 import base64
 import json
@@ -16,7 +16,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 HTTP_PORT = int(os.environ.get("PORT", "8096"))
 OPTIONS_PATH = "/data/options.json"
 CONFIG_PATH = "/data/config.json"
@@ -223,7 +223,7 @@ def load_config():
         except FileNotFoundError:
             pass
         except Exception as e:
-            print(f"[camera_m3u] config load error: {e}", file=sys.stderr, flush=True)
+            print(f"[camera_channels] config load error: {e}", file=sys.stderr, flush=True)
     return cfg
 
 
@@ -685,7 +685,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     server = ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), Handler)
-    print(f"[camera_m3u] v{APP_VERSION} listening on :{HTTP_PORT}", flush=True)
+    print(f"[camera_channels] v{APP_VERSION} listening on :{HTTP_PORT}", flush=True)
     server.serve_forever()
 
 

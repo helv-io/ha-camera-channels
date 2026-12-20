@@ -1,6 +1,6 @@
-name: "Camera M3U"
-version: "0.1.0"
-slug: "camera_m3u"
+name: "Camera Channels"
+version: "0.2.0"
+slug: "camera_channels"
 description: "Dynamic M3U playlist for Home Assistant cameras with fresh HLS tokens and MJPEG relay"
 arch:
   - amd64
@@ -11,7 +11,7 @@ hassio_api: true
 ingress: true
 ingress_port: 8096
 panel_icon: "mdi:playlist-play"
-panel_title: "Camera M3U"
+panel_title: "Camera Channels"
 ports:
   8096/tcp: 8096
 ports_description:

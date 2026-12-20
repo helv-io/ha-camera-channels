@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Renamed App and repository to **Camera Channels** (`camera_channels`).
+
 ## 0.1.0
 
 - Initial release.

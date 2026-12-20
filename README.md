@@ -1,13 +1,13 @@
-# Camera M3U
+# Camera Channels
 
 Home Assistant App that turns Home Assistant `camera.*` entities and custom stream URLs into a dynamic M3U playlist with fresh HLS tokens and signed camera logos on every request.
 
 ## Install
 
-[![Add Repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhelv-io%2Fha-camera-m3u)
+[![Add Repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhelv-io%2Fha-camera-channels)
 
-1. Add `https://github.com/helv-io/ha-camera-m3u` under **Settings → Apps → App Store → ⋮ → Repositories**.
-2. Install **Camera M3U** and start it.
+1. Add `https://github.com/helv-io/ha-camera-channels` under **Settings → Apps → App Store → ⋮ → Repositories**.
+2. Install **Camera Channels** and start it.
 3. Open the App's **Web UI** to add and order your cameras.
 
 ## Playlist URL
