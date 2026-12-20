@@ -1,0 +1,26 @@
+name: "Camera M3U"
+version: "0.1.0"
+slug: "camera_m3u"
+description: "Dynamic M3U playlist for Home Assistant cameras with fresh HLS tokens and MJPEG relay"
+arch:
+  - amd64
+  - aarch64
+init: false
+homeassistant_api: true
+hassio_api: true
+ingress: true
+ingress_port: 8096
+panel_icon: "mdi:playlist-play"
+panel_title: "Camera M3U"
+ports:
+  8096/tcp: 8096
+ports_description:
+  8096/tcp: "M3U playlist, MJPEG relay, and Web UI"
+options:
+  public_host: ""
+  ha_base_url: ""
+  default_group: "Cameras"
+schema:
+  public_host: str?
+  ha_base_url: str?
+  default_group: str

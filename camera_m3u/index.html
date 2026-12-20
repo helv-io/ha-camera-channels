@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera M3U</title>
+<style>
+  :root {
+    --bg: #111318;
+    --surface: #181b22;
+    --surface-2: #20242e;
+    --surface-hover: #262b38;
+    --border: #2a303d;
+    --border-strong: #3a4254;
+    --text: #eef1f6;
+    --muted: #9aa3b2;
+    --primary: #9042f0;
+    --primary-hover: #7c3aed;
+    --ok: #34d399;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    gap: 16px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--primary);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+
+  .url-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+  }
+  .url-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  .url-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .url-value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .url-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .grid > *, .stack, .card { min-width: 0; }
+  @media (max-width: 920px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+
+  button, .btn-link {
+    font: inherit;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 7px 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  button:hover, .btn-link:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+  .btn-sm {
+    padding: 5px 9px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+  .btn-icon {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 7px;
+  }
+  .btn-danger:hover {
+    border-color: var(--danger);
+    color: #fca5a5;
+  }
+
+  .channel-list {
+    display: grid;
+    gap: 10px;
+  }
+  .channel-row {
+    display: grid;
+    grid-template-columns: 30px 88px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    transition: border-color 0.12s, opacity 0.12s;
+  }
+  .channel-row.disabled { opacity: 0.52; }
+  .channel-row.dragging { opacity: 0.35; }
+  .channel-row.drag-over { border-color: var(--primary); }
+  @media (max-width: 600px) {
+    .channel-row {
+      grid-template-columns: 72px minmax(0, 1fr);
+      grid-template-rows: auto auto;
+    }
+    .drag-col { display: none; }
+    .row-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  }
+  .drag-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .drag-handle {
+    cursor: grab;
+    color: var(--muted);
+    padding: 4px 2px;
+    user-select: none;
+    line-height: 1;
+    font-size: 14px;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  .thumb {
+    width: 88px;
+    height: 50px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0c0e13;
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .ch-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ch-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ch-name {
+    font-weight: 600;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .badge.hls { color: #c4b5fd; border-color: #4c1d95; background: rgba(144, 66, 240, 0.14); }
+  .badge.mjpeg { color: #93c5fd; border-color: #1e3a8a; background: rgba(59, 130, 246, 0.14); }
+  .badge.custom { color: #6ee7b7; border-color: #065f46; background: rgba(52, 211, 153, 0.12); }
+  .ch-sub {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .switch {
+    position: relative;
+    width: 34px;
+    height: 20px;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: #333a4a;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(14px); }
+
+  .empty {
+    text-align: center;
+    padding: 36px 16px;
+    border: 1px dashed var(--border);
+    border-radius: 9px;
+    color: var(--muted);
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+  }
+
+  pre.m3u-code {
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 12px;
+    background: #0c0e13;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #cbd5e1;
+    max-height: 250px;
+    overflow: auto;
+    white-space: pre;
+  }
+  .warn-box {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+    font-size: 12px;
+  }
+
+  .field-grid {
+    display: grid;
+    gap: 12px;
+  }
+  label.field {
+    display: grid;
+    gap: 5px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  label.field span.lbl {
+    color: var(--text);
+    font-weight: 500;
+  }
+  input[type="text"], input[type="url"], input[type="search"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0e1016;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+
+  .tv-apps-list {
+    display: grid;
+    gap: 10px;
+  }
+  .tv-app-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .tv-app-link:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+  .tv-app-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .tv-app-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    color: #c4b5fd;
+    flex-shrink: 0;
+  }
+  .tv-app-title {
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .tv-app-desc {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 11, 0.72);
+    display: none;
+    place-items: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 18px;
+    display: grid;
+    gap: 14px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    background: #0e1016;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 10px;
+    border-radius: 6px;
+  }
+  .tab-btn.active {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .picker-list {
+    display: grid;
+    gap: 6px;
+    max-height: 220px;
+    overflow: auto;
+    padding-right: 2px;
+  }
+  .picker-item {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+  }
+  .picker-item:hover { background: var(--surface-hover); }
+  .picker-item.selected { border-color: var(--primary); background: rgba(144, 66, 240, 0.14); }
+  .picker-thumb {
+    width: 64px;
+    height: 36px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #0c0e13;
+    border: 1px solid var(--border);
+  }
+  .picker-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 6px;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } }
+
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="14" rx="2.5"></rect>
+          <path d="M8 21h8"></path>
+          <polygon points="10 8.5 15.5 11 10 13.5" fill="#fff" stroke="none"></polygon>
+        </svg>
+      </div>
+      <div>
+        <h1>Camera M3U</h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Loading...</span>
+      </div>
+      <div class="pill" id="versionPill">v0.1.0</div>
+    </div>
+  </header>
+
+  <section class="url-bar">
+    <div class="url-info">
+      <div class="url-label">Playlist URL</div>
+      <div class="url-value" id="m3uUrl">http://.../cameras.m3u</div>
+    </div>
+    <div class="url-actions">
+      <button type="button" class="btn-primary" id="copyUrlBtn">Copy M3U URL</button>
+      <a class="btn-link" id="openM3uLink" href="cameras.m3u" target="_blank" rel="noopener">Open M3U</a>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Channels</h2>
+          <div class="muted" id="channelSummary">Drag or use arrows to set TV channel order.</div>
+        </div>
+        <button type="button" class="btn-primary" id="addChannelBtn">+ Add Channel</button>
+      </div>
+      <div id="channelList" class="channel-list"></div>
+    </section>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Live M3U Preview</h2>
+            <div class="muted" id="previewMeta">Waiting for preview...</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm" id="refreshPreviewBtn">Refresh</button>
+            <button type="button" class="btn-sm" id="copyM3uBtn">Copy</button>
+          </div>
+        </div>
+        <pre class="m3u-code" id="previewCode">#EXTM3U</pre>
+        <div class="warn-box" id="previewWarnings" style="display:none;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Settings</h2>
+          <button type="button" class="btn-sm btn-primary" id="saveSettingsBtn">Save</button>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span class="lbl">Public host</span>
+            <input type="text" id="optPublicHost" placeholder="Blank = Home Assistant Local network URL (port ignored)">
+            <span>Overrides the host in App URLs (port 8096).</span>
+          </label>
+          <label class="field">
+            <span class="lbl">Home Assistant URL</span>
+            <input type="text" id="optHaBaseUrl" placeholder="Blank = Home Assistant Local network URL">
+            <span>Base URL used for HLS stream and camera logo links inside the M3U.</span>
+          </label>
+          <label class="field">
+            <span class="lbl">Default group</span>
+            <input type="text" id="optDefaultGroup" placeholder="Cameras">
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>TV Apps</h2>
+            <div class="muted">Players built to refetch dynamic M3U playlists on every tune.</div>
+          </div>
+        </div>
+        <div class="tv-apps-list">
+          <a class="tv-app-link" href="https://github.com/helv-io" target="_blank" rel="noopener">
+            <div class="tv-app-left">
+              <div class="tv-app-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="14" rx="2"></rect>
+                  <path d="M8 21h8"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="tv-app-title">Android TV — Playlist TV</div>
+                <div class="tv-app-desc">Live TV channels and Home preview row from any M3U</div>
+              </div>
+            </div>
+            <span class="muted" style="white-space:nowrap;flex-shrink:0;">GitHub ↗</span>
+          </a>
+          <a class="tv-app-link" href="https://github.com/helv-io/glasshouse" target="_blank" rel="noopener">
+            <div class="tv-app-left">
+              <div class="tv-app-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="13" rx="2"></rect>
+                  <path d="M6 21h12"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="tv-app-title">LG webOS — Glasshouse</div>
+                <div class="tv-app-desc">Rooted webOS Home Screen with a dynamic Cameras row</div>
+              </div>
+            </div>
+            <span class="muted" style="white-space:nowrap;flex-shrink:0;">GitHub ↗</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Channel Modal -->
+<div class="modal-backdrop" id="channelModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Add Channel</h3>
+      <button type="button" class="btn-icon" id="closeModalBtn" aria-label="Close">✕</button>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabHaBtn">Home Assistant Camera</button>
+      <button type="button" class="tab-btn" id="tabCustomBtn">Custom Stream URL</button>
+    </div>
+
+    <div id="haSection" class="field-grid">
+      <input type="search" id="cameraSearch" placeholder="Search Home Assistant cameras...">
+      <div class="picker-list" id="cameraPickerList"></div>
+      <label class="field">
+        <span class="lbl">Stream mode</span>
+        <select id="chHaMode">
+          <option value="hls">HLS (fresh token on every fetch — recommended)</option>
+          <option value="mjpeg">MJPEG relay (/mjpeg/&lt;id&gt;.mjpeg)</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="customSection" class="field-grid" style="display:none;">
+      <label class="field">
+        <span class="lbl">Stream URL</span>
+        <input type="url" id="chCustomUrl" placeholder="http://homeassistant.local:1988/api/stream.m3u8?src=overlay">
+      </label>
+      <label class="field">
+        <span class="lbl">Logo camera (optional)</span>
+        <select id="chLogoEntity">
+          <option value="">None</option>
+        </select>
+        <span>Uses a signed snapshot from a Home Assistant camera for tvg-logo.</span>
+      </label>
+    </div>
+
+    <div class="two-col">
+      <label class="field">
+        <span class="lbl">Display name</span>
+        <input type="text" id="chName" placeholder="Front Door">
+      </label>
+      <label class="field">
+        <span class="lbl">Channel ID (tvg-id)</span>
+        <input type="text" id="chId" placeholder="front-door">
+      </label>
+    </div>
+
+    <label class="field">
+      <span class="lbl">Group</span>
+      <input type="text" id="chGroup" placeholder="Cameras">
+    </label>
+
+    <div class="modal-foot">
+      <button type="button" id="cancelModalBtn">Cancel</button>
+      <button type="button" class="btn-primary" id="saveChannelBtn">Save Channel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  config: { public_host: "", ha_base_url: "", default_group: "Cameras", channels: [] },
+  status: null,
+  cameras: [],
+  editingIndex: -1,
+  modalTab: "ha",
+  selectedEntity: "",
+  dragIndex: -1,
+  m3uText: "",
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function slugify(s) {
+  return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "camera";
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label || "Copied");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(label || "Copied");
+  }
+}
+
+async function fetchJson(url, opts) {
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+async function loadAll() {
+  const [status, cfg, camRes] = await Promise.all([
+    fetchJson("api/status"),
+    fetchJson("api/config"),
+    fetchJson("api/cameras").catch(() => ({ cameras: [] })),
+  ]);
+  state.status = status;
+  state.config = cfg;
+  state.cameras = camRes.cameras || [];
+  renderStatus();
+  renderSettings();
+  renderChannels();
+  await refreshPreview();
+}
+
+function renderStatus() {
+  const s = state.status;
+  if (!s) return;
+  $("versionPill").textContent = "v" + (s.version || "0.1.0");
+  $("m3uUrl").textContent = s.m3u_url;
+  $("openM3uLink").href = s.m3u_url;
+  const active = s.enabled_channels || 0;
+  $("statusDot").className = "dot " + (active > 0 ? "ok" : "warn");
+  $("statusText").textContent = active === 1 ? "1 active channel" : (active + " active channels");
+}
+
+function renderSettings() {
+  $("optPublicHost").value = state.config.public_host || "";
+  $("optHaBaseUrl").value = state.config.ha_base_url || "";
+  $("optDefaultGroup").value = state.config.default_group || "Cameras";
+}
+
+function fallbackThumbSvg() {
+  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
+}
+
+function renderChannels() {
+  const list = $("channelList");
+  const channels = state.config.channels || [];
+  if (!channels.length) {
+    list.innerHTML = '<div class="empty"><div>No channels configured yet.</div><button type="button" class="btn-primary" id="emptyAddBtn">+ Add your first camera</button></div>';
+    $("emptyAddBtn").addEventListener("click", () => openModal(-1));
+    return;
+  }
+
+  list.innerHTML = channels.map((ch, i) => {
+    const thumbEntity = ch.mode === "custom" ? ch.logo_entity : ch.entity_id;
+    const sub = ch.mode === "custom" ? (ch.url || "No URL") : (ch.entity_id || "No entity");
+    const badgeLabel = ch.mode === "hls" ? "HLS" : (ch.mode === "mjpeg" ? "MJPEG" : "Custom");
+    const thumbHtml = thumbEntity
+      ? '<img src="api/thumb/' + encodeURIComponent(thumbEntity) + '" alt="" loading="lazy" onerror="this.remove()">'
+      : fallbackThumbSvg();
+
+    return `
+      <div class="channel-row ${ch.enabled ? "" : "disabled"}" draggable="true" data-index="${i}">
+        <div class="drag-col">
+          <button type="button" class="btn-icon btn-sm" data-move="-1" data-idx="${i}" title="Move up" ${i === 0 ? "disabled" : ""}>↑</button>
+          <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
+          <button type="button" class="btn-icon btn-sm" data-move="1" data-idx="${i}" title="Move down" ${i === channels.length - 1 ? "disabled" : ""}>↓</button>
+        </div>
+        <div class="thumb">${thumbHtml}</div>
+        <div class="ch-meta">
+          <div class="ch-title-row">
+            <span class="ch-name">${esc(ch.name)}</span>
+            <span class="badge ${esc(ch.mode)}">${badgeLabel}</span>
+            ${ch.group && ch.group !== state.config.default_group ? '<span class="badge">' + esc(ch.group) + '</span>' : ''}
+          </div>
+          <div class="ch-sub">${esc(sub)}</div>
+        </div>
+        <div class="row-actions">
+          <label class="switch" title="Enable channel">
+            <input type="checkbox" data-toggle="${i}" ${ch.enabled ? "checked" : ""}>
+            <span class="slider"></span>
+          </label>
+          <button type="button" class="btn-sm" data-edit="${i}">Edit</button>
+          <button type="button" class="btn-icon btn-danger" data-del="${i}" title="Remove">✕</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  list.querySelectorAll("[data-move]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.idx);
+      const dir = Number(btn.dataset.move);
+      const target = idx + dir;
+      if (target < 0 || target >= state.config.channels.length) return;
+      const arr = state.config.channels;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      persistConfig("Order updated");
+    });
+  });
+
+  list.querySelectorAll("[data-toggle]").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      const idx = Number(inp.dataset.toggle);
+      state.config.channels[idx].enabled = inp.checked;
+      persistConfig(inp.checked ? "Channel enabled" : "Channel disabled");
+    });
+  });
+
+  list.querySelectorAll("[data-edit]").forEach((btn) => {
+    btn.addEventListener("click", () => openModal(Number(btn.dataset.edit)));
+  });
+
+  list.querySelectorAll("[data-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.del);
+      const name = state.config.channels[idx].name;
+      state.config.channels.splice(idx, 1);
+      persistConfig("Removed " + name);
+    });
+  });
+
+  list.querySelectorAll(".channel-row").forEach((row) => {
+    row.addEventListener("dragstart", () => {
+      state.dragIndex = Number(row.dataset.index);
+      row.classList.add("dragging");
+    });
+    row.addEventListener("dragend", () => {
+      row.classList.remove("dragging");
+      list.querySelectorAll(".drag-over").forEach((r) => r.classList.remove("drag-over"));
+    });
+    row.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      row.classList.add("drag-over");
+    });
+    row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
+    row.addEventListener("drop", (e) => {
+      e.preventDefault();
+      row.classList.remove("drag-over");
+      const to = Number(row.dataset.index);
+      const from = state.dragIndex;
+      if (from < 0 || from === to) return;
+      const [moved] = state.config.channels.splice(from, 1);
+      state.config.channels.splice(to, 0, moved);
+      persistConfig("Order updated");
+    });
+  });
+}
+
+async function persistConfig(toastMsg) {
+  try {
+    const res = await fetchJson("api/config", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state.config),
+    });
+    state.config = res.config;
+    if (res.urls && state.status) {
+      Object.assign(state.status, res.urls);
+      state.status.total_channels = state.config.channels.length;
+      state.status.enabled_channels = state.config.channels.filter((c) => c.enabled).length;
+    }
+    renderStatus();
+    renderChannels();
+    if (toastMsg) showToast(toastMsg);
+    await refreshPreview();
+  } catch (e) {
+    showToast("Save failed: " + e.message);
+  }
+}
+
+async function refreshPreview() {
+  $("previewMeta").textContent = "Generating...";
+  try {
+    const data = await fetchJson("api/preview.m3u");
+    state.m3uText = data.m3u || "#EXTM3U\n";
+    $("previewCode").textContent = state.m3uText;
+    $("previewMeta").textContent =
+      data.channel_count + (data.channel_count === 1 ? " channel" : " channels") + " · " + data.elapsed_ms + " ms";
+    const wb = $("previewWarnings");
+    if (data.warnings && data.warnings.length) {
+      wb.style.display = "block";
+      wb.textContent = data.warnings.join(" | ");
+    } else {
+      wb.style.display = "none";
+    }
+  } catch (e) {
+    $("previewMeta").textContent = "Preview failed: " + e.message;
+  }
+}
+
+function setModalTab(tab) {
+  state.modalTab = tab;
+  $("tabHaBtn").classList.toggle("active", tab === "ha");
+  $("tabCustomBtn").classList.toggle("active", tab === "custom");
+  $("haSection").style.display = tab === "ha" ? "grid" : "none";
+  $("customSection").style.display = tab === "custom" ? "grid" : "none";
+}
+
+function renderCameraPicker() {
+  const q = ($("cameraSearch").value || "").trim().toLowerCase();
+  const filtered = state.cameras.filter(
+    (c) => !q || c.name.toLowerCase().includes(q) || c.entity_id.toLowerCase().includes(q)
+  );
+  const el = $("cameraPickerList");
+  if (!filtered.length) {
+    el.innerHTML = '<div class="muted" style="padding:10px;">No matching cameras found.</div>';
+    return;
+  }
+  el.innerHTML = filtered.map((c) => `
+    <button type="button" class="picker-item ${state.selectedEntity === c.entity_id ? "selected" : ""}" data-eid="${esc(c.entity_id)}" data-cname="${esc(c.name)}">
+      <div class="picker-thumb">
+        <img src="api/thumb/${encodeURIComponent(c.entity_id)}" alt="" loading="lazy" onerror="this.remove()">
+      </div>
+      <div style="min-width:0;">
+        <div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.name)}</div>
+        <div class="ch-sub">${esc(c.entity_id)}</div>
+      </div>
+      <span class="badge">${esc(c.state)}</span>
+    </button>
+  `).join("");
+
+  el.querySelectorAll(".picker-item").forEach((item) => {
+    item.addEventListener("click", () => {
+      state.selectedEntity = item.dataset.eid;
+      if (!$("chName").value.trim() || state.editingIndex === -1) {
+        $("chName").value = item.dataset.cname;
+        $("chId").value = slugify(item.dataset.cname);
+      }
+      renderCameraPicker();
+    });
+  });
+}
+
+function populateLogoSelect(selected) {
+  const sel = $("chLogoEntity");
+  sel.innerHTML = '<option value="">None</option>' + state.cameras.map(
+    (c) => '<option value="' + esc(c.entity_id) + '">' + esc(c.name) + ' (' + esc(c.entity_id) + ')</option>'
+  ).join("");
+  sel.value = selected || "";
+}
+
+function openModal(index) {
+  state.editingIndex = index;
+  $("modalTitle").textContent = index >= 0 ? "Edit Channel" : "Add Channel";
+  $("cameraSearch").value = "";
+
+  if (index >= 0) {
+    const ch = state.config.channels[index];
+    $("chName").value = ch.name || "";
+    $("chId").value = ch.id || "";
+    $("chGroup").value = ch.group || state.config.default_group || "Cameras";
+    if (ch.mode === "custom") {
+      setModalTab("custom");
+      $("chCustomUrl").value = ch.url || "";
+      state.selectedEntity = "";
+      populateLogoSelect(ch.logo_entity || "");
+    } else {
+      setModalTab("ha");
+      state.selectedEntity = ch.entity_id || "";
+      $("chHaMode").value = ch.mode || "hls";
+      $("chCustomUrl").value = "";
+      populateLogoSelect("");
+    }
+  } else {
+    setModalTab("ha");
+    state.selectedEntity = "";
+    $("chName").value = "";
+    $("chId").value = "";
+    $("chGroup").value = state.config.default_group || "Cameras";
+    $("chHaMode").value = "hls";
+    $("chCustomUrl").value = "";
+    populateLogoSelect("");
+  }
+
+  renderCameraPicker();
+  $("channelModal").classList.add("open");
+}
+
+function closeModal() {
+  $("channelModal").classList.remove("open");
+}
+
+function saveModalChannel() {
+  const name = $("chName").value.trim();
+  const id = slugify($("chId").value.trim() || name);
+  const group = $("chGroup").value.trim() || state.config.default_group || "Cameras";
+
+  if (!name) {
+    showToast("Enter a display name");
+    return;
+  }
+
+  let ch;
+  if (state.modalTab === "ha") {
+    if (!state.selectedEntity) {
+      showToast("Pick a Home Assistant camera");
+      return;
+    }
+    ch = {
+      id,
+      name,
+      mode: $("chHaMode").value,
+      entity_id: state.selectedEntity,
+      url: "",
+      logo_entity: "",
+      logo_url: "",
+      group,
+      enabled: state.editingIndex >= 0 ? state.config.channels[state.editingIndex].enabled : true,
+    };
+  } else {
+    const url = $("chCustomUrl").value.trim();
+    if (!url) {
+      showToast("Enter a stream URL");
+      return;
+    }
+    ch = {
+      id,
+      name,
+      mode: "custom",
+      entity_id: "",
+      url,
+      logo_entity: $("chLogoEntity").value || "",
+      logo_url: "",
+      group,
+      enabled: state.editingIndex >= 0 ? state.config.channels[state.editingIndex].enabled : true,
+    };
+  }
+
+  if (state.editingIndex >= 0) {
+    state.config.channels[state.editingIndex] = ch;
+  } else {
+    state.config.channels.push(ch);
+  }
+  closeModal();
+  persistConfig(state.editingIndex >= 0 ? "Channel updated" : "Channel added");
+}
+
+$("copyUrlBtn").addEventListener("click", () => {
+  if (state.status?.m3u_url) copyText(state.status.m3u_url, "M3U URL copied");
+});
+$("copyM3uBtn").addEventListener("click", () => copyText(state.m3uText, "M3U copied"));
+$("refreshPreviewBtn").addEventListener("click", refreshPreview);
+$("addChannelBtn").addEventListener("click", () => openModal(-1));
+$("closeModalBtn").addEventListener("click", closeModal);
+$("cancelModalBtn").addEventListener("click", closeModal);
+$("saveChannelBtn").addEventListener("click", saveModalChannel);
+$("tabHaBtn").addEventListener("click", () => setModalTab("ha"));
+$("tabCustomBtn").addEventListener("click", () => setModalTab("custom"));
+$("cameraSearch").addEventListener("input", renderCameraPicker);
+$("chName").addEventListener("input", () => {
+  if (state.editingIndex === -1) $("chId").value = slugify($("chName").value);
+});
+$("saveSettingsBtn").addEventListener("click", () => {
+  state.config.public_host = $("optPublicHost").value.trim();
+  state.config.ha_base_url = $("optHaBaseUrl").value.trim();
+  state.config.default_group = $("optDefaultGroup").value.trim() || "Cameras";
+  persistConfig("Settings saved");
+});
+$("channelModal").addEventListener("click", (e) => {
+  if (e.target === $("channelModal")) closeModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeModal();
+});
+
+loadAll().catch((e) => {
+  $("statusText").textContent = "Error: " + e.message;
+});
+</script>
+</body>
+</html>
