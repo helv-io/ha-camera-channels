@@ -16,7 +16,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.2.1"
 HTTP_PORT = int(os.environ.get("PORT", "8096"))
 OPTIONS_PATH = "/data/options.json"
 CONFIG_PATH = "/data/config.json"

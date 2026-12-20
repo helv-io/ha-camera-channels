@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Updated TV App links to `helv-io/playlist-tv` (Android TV) and official `rorygallagher2024/glasshouse` (LG webOS).
+
 ## 0.2.0
 
 - Renamed App and repository to **Camera Channels** (`camera_channels`).

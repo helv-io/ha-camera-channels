@@ -39,8 +39,8 @@ Channels and settings can also be managed directly in the Web UI.
 
 Pair this App with a TV player that refetches the M3U on tune:
 
-- **Android TV** — [Playlist TV (helv-io on GitHub)](https://github.com/helv-io)
-- **LG webOS** — [Glasshouse Home Screen (helv-io/glasshouse)](https://github.com/helv-io/glasshouse)
+- **Android TV** — [Playlist TV (helv-io/playlist-tv)](https://github.com/helv-io/playlist-tv)
+- **LG webOS** — [Glasshouse Home Screen (rorygallagher2024/glasshouse)](https://github.com/rorygallagher2024/glasshouse)
 
 ## License
 
