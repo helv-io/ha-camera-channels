@@ -16,7 +16,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-APP_VERSION = "0.2.1"
+APP_VERSION = "0.2.2"
 HTTP_PORT = int(os.environ.get("PORT", "8096"))
 OPTIONS_PATH = "/data/options.json"
 CONFIG_PATH = "/data/config.json"
@@ -446,21 +446,7 @@ def build_m3u(cfg, token, req_host_header=""):
                 if not entity_id:
                     warnings.append(f"{name}: missing camera entity")
                     continue
-                if not ws:
-                    warnings.append(f"{name}: skipped (WebSocket not connected)")
-                    continue
-                try:
-                    resp = ws.call(type="camera/stream", entity_id=entity_id, format="hls")
-                    if resp.get("success") and resp.get("result", {}).get("url"):
-                        rel = resp["result"]["url"]
-                        stream_url = rel if "://" in rel else f"{ha_base}{rel}"
-                    else:
-                        err_msg = (resp.get("error") or {}).get("message") or "stream unavailable"
-                        warnings.append(f"{name} ({entity_id}): {err_msg}")
-                        continue
-                except Exception as e:
-                    warnings.append(f"{name} ({entity_id}): {e}")
-                    continue
+                stream_url = f"{app_base}/stream/{urllib.parse.quote(ch['id'])}.m3u8"
             elif mode == "mjpeg":
                 if not entity_id:
                     warnings.append(f"{name}: missing camera entity")
@@ -620,6 +606,38 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_bytes(200, ctype, data, head_only=head_only)
             except Exception:
                 self.send_bytes(404, "text/plain; charset=utf-8", b"unavailable", head_only=head_only)
+            return
+
+        if path.startswith("/stream/") and path.endswith(".m3u8"):
+            cid = urllib.parse.unquote(path[len("/stream/") : -len(".m3u8")]).strip()
+            cfg = load_config()
+            ch = next((c for c in cfg["channels"] if c["id"] == cid), None)
+            if not ch or not ch.get("entity_id") or not token:
+                self.send_bytes(404, "text/plain; charset=utf-8", b"channel not found", head_only=head_only)
+                return
+            urls = resolve_urls(cfg, token, self._req_host())
+            ha_base = urls["ha_base_url"]
+            ws = None
+            try:
+                ws = HAWebSocket(token)
+                resp = ws.call(type="camera/stream", entity_id=ch["entity_id"], format="hls")
+                if not (resp.get("success") and resp.get("result", {}).get("url")):
+                    err_msg = (resp.get("error") or {}).get("message") or "stream unavailable"
+                    self.send_bytes(502, "text/plain; charset=utf-8", f"{err_msg}\n".encode("utf-8"), head_only=head_only)
+                    return
+                rel = resp["result"]["url"]
+                target = rel if "://" in rel else f"{ha_base}{rel}"
+                self.send_response(302)
+                self.send_header("Location", target)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            except Exception as e:
+                self.send_bytes(502, "text/plain; charset=utf-8", f"HLS stream failed: {e}\n".encode("utf-8"), head_only=head_only)
+            finally:
+                if ws:
+                    ws.close()
             return
 
         if path.startswith("/mjpeg/") and path.endswith(".mjpeg"):

@@ -1,5 +1,5 @@
 name: "Camera Channels"
-version: "0.2.1"
+version: "0.2.2"
 slug: "camera_channels"
 description: "Dynamic M3U playlist for Home Assistant cameras with fresh HLS tokens and MJPEG relay"
 arch:
