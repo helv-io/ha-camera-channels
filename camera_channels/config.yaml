@@ -1,7 +1,7 @@
 name: "Camera Channels"
-version: "0.2.2"
+version: "0.3.0"
 slug: "camera_channels"
-description: "Dynamic M3U playlist for Home Assistant cameras with fresh HLS tokens and MJPEG relay"
+description: "Dynamic M3U playlist for Home Assistant cameras with fresh HLS tokens, MPEG-TS remux, and MJPEG relay"
 arch:
   - amd64
   - aarch64

@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -16,7 +17,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-APP_VERSION = "0.2.2"
+APP_VERSION = "0.3.0"
 HTTP_PORT = int(os.environ.get("PORT", "8096"))
 OPTIONS_PATH = "/data/options.json"
 CONFIG_PATH = "/data/config.json"
@@ -402,13 +403,14 @@ def resolve_urls(cfg, token, req_host_header=""):
         "app_host": app_host,
         "app_base_url": app_base_url,
         "m3u_url": f"{app_base_url}/cameras.m3u",
+        "ts_m3u_url": f"{app_base_url}/cameras-ts.m3u",
         "ha_base_url": ha_base,
         "discovered_internal_url": discovered_internal,
     }
 
 
-def build_m3u(cfg, token, req_host_header=""):
-    """Build fresh #EXTM3U playlist and return (m3u_text, channel_count, warnings)."""
+def build_m3u(cfg, token, req_host_header="", fmt="hls"):
+    """Build fresh #EXTM3U playlist (fmt="hls" or "ts") and return (m3u_text, channel_count, warnings)."""
     urls = resolve_urls(cfg, token, req_host_header)
     app_base = urls["app_base_url"]
     ha_base = urls["ha_base_url"]
@@ -446,7 +448,8 @@ def build_m3u(cfg, token, req_host_header=""):
                 if not entity_id:
                     warnings.append(f"{name}: missing camera entity")
                     continue
-                stream_url = f"{app_base}/stream/{urllib.parse.quote(ch['id'])}.m3u8"
+                ext = "ts" if fmt == "ts" else "m3u8"
+                stream_url = f"{app_base}/stream/{urllib.parse.quote(ch['id'])}.{ext}"
             elif mode == "mjpeg":
                 if not entity_id:
                     warnings.append(f"{name}: missing camera entity")
@@ -457,6 +460,8 @@ def build_m3u(cfg, token, req_host_header=""):
                 if not stream_url:
                     warnings.append(f"{name}: missing custom stream URL")
                     continue
+                if fmt == "ts" and "/api/stream.m3u8" in stream_url:
+                    stream_url = stream_url.replace("/api/stream.m3u8", "/api/stream.ts", 1)
 
             logo_url = (ch.get("logo_url") or "").strip()
             logo_entity = (ch.get("logo_entity") or "").strip()
@@ -519,7 +524,8 @@ class Handler(BaseHTTPRequestHandler):
         self._handle_read(head_only=False)
 
     def _handle_read(self, head_only=False):
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
         token = get_token()
 
         if path in ("/", "/index.html"):
@@ -531,13 +537,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_bytes(500, "text/plain; charset=utf-8", f"UI error: {e}".encode("utf-8"), head_only=head_only)
             return
 
-        if path in ("/cameras.m3u", "/playlist.m3u"):
+        if path in ("/cameras.m3u", "/playlist.m3u", "/cameras-ts.m3u", "/playlist-ts.m3u"):
             cfg = load_config()
             if head_only:
                 self.send_bytes(200, "audio/x-mpegurl; charset=utf-8", b"", head_only=True)
                 return
+            qs = urllib.parse.parse_qs(parsed.query)
+            fmt = "ts" if (path.endswith("-ts.m3u") or (qs.get("format", [""])[0].lower() == "ts")) else "hls"
             try:
-                m3u_text, _, _ = build_m3u(cfg, token, self._req_host())
+                m3u_text, _, _ = build_m3u(cfg, token, self._req_host(), fmt=fmt)
                 self.send_bytes(200, "audio/x-mpegurl; charset=utf-8", m3u_text.encode("utf-8"))
             except Exception as e:
                 self.send_bytes(502, "text/plain; charset=utf-8", f"M3U generation failed: {e}\n".encode("utf-8"))
@@ -638,6 +646,89 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 if ws:
                     ws.close()
+            return
+
+
+        if path.startswith("/stream/") and path.endswith(".ts"):
+            cid = urllib.parse.unquote(path[len("/stream/") : -len(".ts")]).strip()
+            cfg = load_config()
+            ch = next((c for c in cfg["channels"] if c["id"] == cid), None)
+            if not ch or not ch.get("entity_id") or not token:
+                self.send_bytes(404, "text/plain; charset=utf-8", b"channel not found", head_only=head_only)
+                return
+            if head_only:
+                self.send_response(200)
+                self.send_header("Content-Type", "video/mp2t")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                return
+            ws = None
+            proc = None
+            try:
+                ws = HAWebSocket(token)
+                resp = ws.call(type="camera/stream", entity_id=ch["entity_id"], format="hls")
+                if not (resp.get("success") and resp.get("result", {}).get("url")):
+                    err_msg = (resp.get("error") or {}).get("message") or "stream unavailable"
+                    self.send_bytes(502, "text/plain; charset=utf-8", f"{err_msg}\n".encode("utf-8"))
+                    return
+                rel = resp["result"]["url"]
+                ws.close()
+                ws = None
+                internal_url = rel if "://" in rel else f"http://{SUPERVISOR_HOST}/core{rel}"
+                cmd = [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-hide_banner",
+                    "-loglevel", "error",
+                    "-fflags", "+genpts+nobuffer",
+                    "-live_start_index", "-1",
+                    "-headers", f"Authorization: Bearer {token}\r\n",
+                    "-i", internal_url,
+                    "-map", "0:v:0",
+                    "-map", "0:a?",
+                    "-c", "copy",
+                    "-f", "mpegts",
+                    "-mpegts_flags", "+resend_headers",
+                    "pipe:1",
+                ]
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+                first = proc.stdout.read(188 * 16)
+                if not first:
+                    err_out = (proc.stderr.read() or b"").decode("utf-8", errors="replace").strip()
+                    self.send_bytes(502, "text/plain; charset=utf-8", f"MPEG-TS remux failed: {err_out or 'no output'}\n".encode("utf-8"))
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "video/mp2t")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(first)
+                self.wfile.flush()
+                while True:
+                    chunk = proc.stdout.read(188 * 64)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception as e:
+                print(f"[ts] {cid} stream error: {e}", file=sys.stderr, flush=True)
+            finally:
+                if ws:
+                    ws.close()
+                if proc is not None:
+                    try:
+                        proc.terminate()
+                        proc.wait(timeout=2)
+                    except Exception:
+                        try:
+                            proc.kill()
+                            proc.wait(timeout=1)
+                        except Exception:
+                            pass
             return
 
         if path.startswith("/mjpeg/") and path.endswith(".mjpeg"):
